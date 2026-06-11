@@ -1,4 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // --- Global API Backend URL Selection ---
+    // Swaps endpoint target dynamically based on the current hostname.
+    // Targets localhost in development and the live Render service in production.
+    const BACKEND_URL = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+        ? 'http://127.0.0.1:8000'
+        : 'https://ai-resume-analyser-18w7.onrender.com';
+
     // DOM Elements
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('file-input');
@@ -41,7 +48,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let selectedFile = null;
 
-    // --- Theme Toggling Logic ---
+    // --- LocalStorage Theme State Management ---
+    // Manages the user's light/dark mode preference globally.
+    // Reads from localStorage on init and toggles the .light-theme class on the document root
+    // which swaps custom HSL variable colors in style.css.
     function initTheme() {
         const savedTheme = localStorage.getItem('theme');
         if (savedTheme === 'light') {
@@ -224,7 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize list load
     loadHistoryList();
 
-    // --- Uploader Logic ---
+    // --- File Uploader Lifecycle & Logic ---
+    // Manages uploader dropzone event states (dragover highlight snapshots), Browse file clicks,
+    // validation (ensuring files are PDFs), name rendering on attachment, and clear inputs resets.
     
     // Drag & Drop event handlers
     ['dragenter', 'dragover'].forEach(eventName => {
@@ -366,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formData.append('job_description', jobDescriptionInput.value.trim());
         
         try {
-            const response = await fetch('/api/analyze', {
+            const response = await fetch(`${BACKEND_URL}/api/analyze`, {
                 method: 'POST',
                 body: formData
             });
@@ -397,7 +409,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // --- Render Results ---
+    // --- Render Results & JSON UI Mappings ---
+    // Parses and maps Gemini structured output keys into dashboard components:
+    // - match_percentage: animates the SVG stroke dashoffset ring and values counter.
+    // - key_strengths / improvement_suggestions: iterates data arrays to generate bullet elements.
+    // - missing_keywords: maps skills lists to custom wrapping badge tags.
+    // - target_role: outputs title labels directly into the sidebar history list subrows.
     function renderResults(data) {
         // 1. Render score progress circle and status text
         const percent = data.match_percentage || 0;

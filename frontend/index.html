@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Optimize your resume using AI. Get instant ATS match scoring, identify key strengths, find missing keywords, and get detailed resume improvements.">
+    <title>AI Resume Analyser | ATS Match & Keywords Auditor</title>
+    
+    <!-- Google Fonts: Outfit and Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Premium Stylesheet (served via backend /static mount) -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    
+    <header class="app-header">
+        <button type="button" id="history-toggle-btn" class="history-toggle-btn" aria-label="Toggle History">
+            <span class="history-toggle-icon">🕒</span>
+            <span class="history-toggle-text">History</span>
+        </button>
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="Toggle Theme">
+            <span id="theme-toggle-icon" class="theme-toggle-icon">☀️</span>
+        </button>
+        <div class="logo">
+            <span class="logo-icon">✦</span>
+            <h1>AI Resume Analyser</h1>
+        </div>
+        <p class="tagline">Audit your resume against any job description with Gemini AI</p>
+    </header>
+
+    <main class="app-container">
+        <!-- Input Section -->
+        <section id="setup-section" class="card setup-card">
+            <h2 class="section-title">Upload & Analyse</h2>
+            <form id="analyze-form" onsubmit="return false;">
+                <!-- PDF Upload -->
+                <div class="form-group">
+                    <label class="form-label">Resume (PDF format)</label>
+                    <div id="dropzone" class="dropzone">
+                        <input type="file" id="file-input" accept=".pdf" class="hidden-file-input">
+                        <div class="dropzone-content">
+                            <span class="upload-icon">📄</span>
+                            <p class="upload-text">Drag & drop your PDF resume here, or <span class="browse-link">browse files</span></p>
+                            <p class="upload-subtext">Only PDF format is supported</p>
+                        </div>
+                        <div id="file-details" class="file-details hidden">
+                            <span class="file-icon">📄</span>
+                            <span id="file-name" class="file-name">filename.pdf</span>
+                            <button type="button" id="remove-file-btn" class="remove-btn" aria-label="Remove file">×</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Description Input -->
+                <div class="form-group">
+                    <label for="job-description" class="form-label">Target Job Description</label>
+                    <textarea id="job-description" placeholder="Paste the job description or requirements here..." required></textarea>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="button" id="analyze-btn" class="btn btn-primary" disabled>
+                    <span class="btn-text">Analyse Resume</span>
+                    <span class="btn-icon">✦</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- Loading Scanner Overlay -->
+        <section id="loading-overlay" class="card loading-card hidden">
+            <div class="scanner-container">
+                <div class="scan-bar"></div>
+                <span class="scan-icon">✦</span>
+            </div>
+            <h2 class="loading-title">Analyzing Resume</h2>
+            <div id="loading-steps" class="loading-steps">
+                <div class="step active" id="step-extract">
+                    <span class="step-bullet"></span>
+                    <span class="step-text">Extracting resume text...</span>
+                </div>
+                <div class="step" id="step-ai">
+                    <span class="step-bullet"></span>
+                    <span class="step-text">Running ATS matching & analysis...</span>
+                </div>
+                <div class="step" id="step-parse">
+                    <span class="step-bullet"></span>
+                    <span class="step-text">Generating structured report...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Error Container -->
+        <div id="error-message" class="error-card hidden">
+            <span class="error-icon">⚠️</span>
+            <div class="error-content">
+                <h3 class="error-title">Analysis Failed</h3>
+                <p id="error-text">Something went wrong. Please check your file and API key.</p>
+            </div>
+            <button type="button" id="error-close-btn" class="close-btn">&times;</button>
+        </div>
+
+        <!-- Results Section -->
+        <section id="results-section" class="results-container hidden">
+            <!-- Left Side: Score & Strengths -->
+            <div class="results-sidebar">
+                <!-- Score Card -->
+                <div class="card score-card">
+                    <h3>ATS Match Score</h3>
+                    <div class="progress-ring-container">
+                        <svg class="progress-ring" width="160" height="160">
+                            <circle class="progress-ring-circle-bg" stroke-width="12" fill="transparent" r="70" cx="80" cy="80"/>
+                            <circle id="score-ring" class="progress-ring-circle" stroke="url(#gradient)" stroke-width="12" stroke-dasharray="439.8" stroke-dashoffset="439.8" stroke-linecap="round" fill="transparent" r="70" cx="80" cy="80"/>
+                            <defs>
+                                <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#a855f7" />
+                                    <stop offset="100%" stop-color="#3b82f6" />
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div id="score-value" class="score-value">0%</div>
+                    </div>
+                    <p class="score-label" id="score-status">Calculating...</p>
+                </div>
+
+                <!-- Strengths Card -->
+                <div class="card strengths-card">
+                    <h3>Key Strengths</h3>
+                    <ul id="strengths-list" class="styled-list">
+                        <!-- Dynamic content -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Right Side: Keywords & Improvements -->
+            <div class="results-content">
+                <!-- Missing Keywords Card -->
+                <div class="card keywords-card">
+                    <h3>Missing Keywords & Skills</h3>
+                    <p class="card-desc">Add these keywords to your resume to pass automated resume screening (ATS).</p>
+                    <div id="keywords-container" class="tags-container">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+
+                <!-- Improvement Suggestions Card -->
+                <div class="card improvements-card">
+                    <h3>Improvement Suggestions</h3>
+                    <ul id="suggestions-list" class="numbered-list">
+                        <!-- Dynamic content -->
+                    </ul>
+                </div>
+
+                <div class="actions-footer">
+                    <button type="button" id="reset-btn" class="btn btn-secondary">
+                        <span>Analyse Another Resume</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>AI Resume Analyser Backend running on FastAPI & Gemini 2.5 Flash</p>
+    </footer>
+
+    <!-- History Sidebar Drawer -->
+    <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+    <aside id="history-sidebar" class="history-sidebar">
+        <div class="sidebar-header">
+            <h3>Analysis History</h3>
+            <button type="button" id="close-history-btn" class="close-sidebar-btn" aria-label="Close History">&times;</button>
+        </div>
+        <div id="history-list" class="history-list">
+            <p class="history-empty">No past analyses saved yet.</p>
+        </div>
+    </aside>
+
+    <!-- App Logic Script (served via backend /static mount) -->
+    <script src="/static/js/app.js" defer></script>
+</body>
+</html>

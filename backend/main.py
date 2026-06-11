@@ -5,7 +5,6 @@ import logging
 from typing import List
 from fastapi import FastAPI, UploadFile, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import pypdf
@@ -31,9 +30,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Mount static files
-app.mount("/css", StaticFiles(directory="frontend/css"), name="css")
-app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
+
 
 # Lazy initialization of the GenAI client to prevent startup failure when API key is missing
 client = None
@@ -106,7 +103,7 @@ def extract_text_from_pdf(pdf_bytes: bytes) -> str:
 async def root(request: Request):
     """Health check endpoint, or serves the frontend when accessed via browser."""
     accept = request.headers.get("accept", "")
-    if "text/html" in accept:
+    if "text/html" in accept and os.path.exists("frontend/index.html"):
         return FileResponse("frontend/index.html")
     return {"status": "Backend running successfully"}
 
